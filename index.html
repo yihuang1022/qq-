@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AWS 題庫練習</title>
+  <link rel="stylesheet" href="styles.css?v=4">
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">AWS CLOUD PRACTICE</p>
+        <h1>題庫練習</h1>
+      </div>
+      <button id="themeButton" class="icon-button" type="button" aria-label="切換主題">◐</button>
+    </header>
+
+    <fieldset id="bankSelector" class="bank-selector">
+      <legend>練習範圍（可複選）</legend>
+      <label class="bank-choice"><input type="checkbox" value="A1" checked> 題庫 A1</label>
+      <label class="bank-choice"><input type="checkbox" value="A2" checked> 題庫 A2</label>
+      <label class="bank-choice"><input type="checkbox" value="B1" checked> 題庫 B1</label>
+      <label class="bank-choice"><input type="checkbox" value="B2" checked> 題庫 B2</label>
+    </fieldset>
+
+    <section class="toolbar" aria-label="練習工具">
+      <label class="search">
+        <span>⌕</span>
+        <input id="searchInput" type="search" placeholder="搜尋題目或選項..." autocomplete="off">
+      </label>
+      <button id="randomButton" class="secondary-button" type="button">隨機出題</button>
+      <button id="wrongButton" class="secondary-button wrong-button" type="button" aria-pressed="false">錯題重練 0</button>
+      <button id="markButton" class="mark-button" type="button" aria-pressed="false">☆ 不熟</button>
+    </section>
+
+    <section class="practice-settings" aria-label="練習題數設定">
+      <label for="questionCount">本次題數</label>
+      <input id="questionCount" type="number" min="1" value="10" inputmode="numeric">
+      <span>題</span>
+      <button id="startPracticeButton" class="start-button" type="button">開始練習</button>
+      <span id="practiceStatus" class="practice-status" aria-live="polite"></span>
+    </section>
+
+    <section class="progress-wrap">
+      <div class="progress-copy">
+        <strong id="counter">第 1 題 / 400 題</strong>
+        <span id="score">已答 0</span>
+      </div>
+      <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
+    </section>
+
+    <article id="questionCard" class="question-card">
+      <div class="question-meta">
+        <span id="questionType" class="pill">單選題</span>
+        <span id="questionNumber" class="question-number">QUESTION 001</span>
+      </div>
+      <h2 id="questionText"></h2>
+      <div id="options" class="options"></div>
+      <div id="grading" class="grading" hidden>
+        <span>答案批改</span>
+        <button id="checkAnswerButton" class="grade-button" type="button">檢查答案</button>
+        <span id="gradeStatus" class="grade-status" aria-live="polite"></span>
+        <p id="correctAnswer" class="correct-answer" aria-live="polite" hidden></p>
+      </div>
+      <p id="translation" class="translation"></p>
+    </article>
+
+    <nav class="navigation" aria-label="題目導覽">
+      <button id="prevButton" class="nav-button" type="button">← 上一題</button>
+      <button id="nextButton" class="nav-button primary" type="button">下一題 →</button>
+    </nav>
+  </main>
+
+  <script src="app.js?v=5"></script>
+</body>
+</html>
