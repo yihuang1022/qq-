@@ -201,3 +201,21 @@ body.dark .option-letter { background: #303b4d; }
   .question-card { padding: 20px 12px; }
   .question-number { font-size: 10px; }
 }
+.jump-control {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin-top: 12px; color: var(--muted); font-size: 14px; font-weight: 700;
+}
+.jump-control input {
+  width: 82px; height: 42px; padding: 0 10px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--surface); color: var(--text);
+}
+.jump-control .nav-button { min-width: 76px; height: 42px; }
+.jump-hint { color: var(--muted); font-size: 12px; font-weight: 400; }
+
+@media (max-width: 620px) {
+  .jump-control { flex-wrap: wrap; }
+  .jump-hint { flex-basis: 100%; text-align: center; }
+}
+@media (max-width: 360px) {
+  .jump-control { gap: 6px; }
+}
