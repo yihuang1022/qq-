@@ -119,7 +119,7 @@ function render() {
     else if (grade && selected.includes(option.letter)) button.classList.add("answer-incorrect");
     const letter = document.createElement("span");
     letter.className = "option-letter";
-    letter.textContent = option.letter;
+    letter.textContent = option.displayLetter || option.letter;
     button.append(letter, createOptionCopy(option));
     button.addEventListener("click", () => chooseAnswer(question, option.letter));
     els.options.appendChild(button);
@@ -136,7 +136,7 @@ function render() {
         .filter(option => question.correctAnswers.includes(option.letter))
         .map(option => {
           const copy = getOptionCopy(option);
-          return `${option.letter}. ${copy.translation}${copy.original ? `（${copy.original}）` : ""}`;
+          return `${option.displayLetter || option.letter}. ${copy.translation}${copy.original ? `（${copy.original}）` : ""}`;
         })
         .join("；")}`
     : "";
@@ -241,7 +241,12 @@ function startPractice() {
   const shuffled = [...state.candidates];
   shuffle(shuffled);
   state.visible = shuffled.slice(0, requestedCount);
-  state.visible.forEach(question => shuffle(question.options));
+  state.visible.forEach(question => {
+    shuffle(question.options);
+    question.options.forEach((option, index) => {
+      option.displayLetter = String.fromCharCode(65 + index);
+    });
+  });
   state.index = 0;
   state.sessionStarted = true;
   render();
