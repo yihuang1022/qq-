@@ -330,3 +330,31 @@ fetch("question-banks.json").then(async response => {
     els.text.textContent = "題庫或翻譯載入失敗";
     els.translation.textContent = error.message + "，請確認 question-banks.json 位於網站資料夾中。";
   });
+els.jumpInput = document.querySelector("#jumpQuestion");
+els.jumpButton = document.querySelector("#jumpButton");
+const renderBeforeJump = render;
+render = function () {
+  renderBeforeJump();
+  const question = currentQuestion();
+  els.jumpInput.max = String(state.visible.length);
+  els.jumpInput.value = question ? String(state.index + 1) : "";
+  els.jumpInput.disabled = !question;
+  els.jumpButton.disabled = !question;
+};
+
+function jumpToQuestion() {
+  const target = Number(els.jumpInput.value);
+  if (!Number.isInteger(target) || target < 1 || target > state.visible.length) {
+    els.practiceStatus.textContent = "請輸入 1 到 " + state.visible.length + " 的題號";
+    els.jumpInput.focus();
+    return;
+  }
+  state.index = target - 1;
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+els.jumpButton.addEventListener("click", jumpToQuestion);
+els.jumpInput.addEventListener("keydown", event => {
+  if (event.key === "Enter") jumpToQuestion();
+});
