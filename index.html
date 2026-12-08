@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AWS 題庫練習</title>
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
   <main class="app">
@@ -70,8 +70,15 @@
       <button id="prevButton" class="nav-button" type="button">← 上一題</button>
       <button id="nextButton" class="nav-button primary" type="button">下一題 →</button>
     </nav>
+    <div class="jump-control" aria-label="直接跳題">
+      <label for="jumpQuestion">跳至清單第</label>
+      <input id="jumpQuestion" type="number" min="1" value="1" inputmode="numeric" aria-label="要前往的題目順序">
+      <span>題</span>
+      <button id="jumpButton" class="nav-button" type="button">前往</button>
+      <span class="jump-hint">依目前題目清單順序</span>
+    </div>
   </main>
 
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
