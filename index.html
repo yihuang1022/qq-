@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>AWS 題庫練習</title>
+  <link rel="stylesheet" href="styles.css?v=25">
+</head>
+<body>
+  <main class="app">
+    <section id="homeView" class="home-view">
+      <div class="home-hero">
+        <p class="eyebrow">AWS CLOUD PRACTICE</p>
+        <h1>AWS 題庫練習</h1>
+        <p>選擇練習方式，開始準備正式考試。</p>
+      </div>
+      <div class="home-options">
+        <button id="homePracticeButton" class="home-option" type="button">
+          <span class="home-option-icon">練</span>
+          <span>
+            <strong>分題庫練習</strong>
+            <small>可複選題庫，自訂練習題數</small>
+          </span>
+          <span class="home-option-arrow">→</span>
+        </button>
+        <button id="homeExamButton" class="home-option exam" type="button">
+          <span class="home-option-icon">考</span>
+          <span>
+            <strong>正式考試</strong>
+            <small>可選 10、25 或 50 題，交卷後批改</small>
+          </span>
+          <span class="home-option-arrow">→</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="practiceView" class="practice-view" hidden>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">AWS CLOUD PRACTICE</p>
+        <h1 id="practiceViewTitle">題庫練習</h1>
+      </div>
+      <div class="topbar-actions">
+        <button id="homeButton" class="secondary-button" type="button">← 首頁</button>
+        <button id="themeButton" class="icon-button" type="button" aria-label="切換主題">◐</button>
+      </div>
+    </header>
+
+    <section id="examSetupView" class="exam-setup-view" hidden aria-label="正式考試設定">
+      <div class="exam-setup-heading">
+        <p class="eyebrow">AWS CERTIFICATION PRACTICE</p>
+        <h2>正式考試設定</h2>
+        <p>請選擇題目範圍與題數，確認後開始計時。</p>
+      </div>
+      <div class="exam-setup-grid">
+        <fieldset class="exam-bank-panel">
+          <legend>題目範圍</legend>
+          <div id="examBankChoices" class="exam-bank-choices">
+            <label><input type="checkbox" value="A1" checked><span>A1 題庫</span></label>
+            <label><input type="checkbox" value="A2" checked><span>A2 題庫</span></label>
+            <label><input type="checkbox" value="B1" checked><span>B1 題庫</span></label>
+            <label><input type="checkbox" value="B2" checked><span>B2 題庫</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="exam-count-panel">
+          <legend>考試題數</legend>
+          <div class="exam-count-cards">
+            <button class="exam-count-card active" type="button" data-count="10" aria-pressed="true">
+              <strong>10 題</strong><span>快速練習</span>
+            </button>
+            <button class="exam-count-card" type="button" data-count="25" aria-pressed="false">
+              <strong>25 題</strong><span>一般模考</span>
+            </button>
+            <button class="exam-count-card" type="button" data-count="50" aria-pressed="false">
+              <strong>50 題</strong><span>完整模考</span>
+            </button>
+          </div>
+        </fieldset>
+      </div>
+      <div class="exam-setup-footer">
+        <span id="examSetupStatus" aria-live="polite">已選 400 題可用</span>
+        <button id="examSetupStartButton" class="start-exam-button" type="button">開始考試 →</button>
+      </div>
+    </section>
+
+    <section id="examHeader" class="exam-header" hidden aria-label="考試資訊">
+      <div>
+        <span class="exam-header-kicker">AWS 正式考試</span>
+        <strong id="examHeaderTitle">測驗進行中</strong>
+      </div>
+      <div id="examResult" class="exam-result" hidden aria-live="polite"></div>
+      <div class="exam-header-actions">
+        <div class="exam-timer" aria-live="polite">
+          <span>剩餘時間</span>
+          <strong id="examTimer">45:00</strong>
+        </div>
+        <button id="submitExamButton" class="submit-exam-button" type="button" hidden>交卷批改</button>
+      </div>
+    </section>
+
+    <fieldset id="bankSelector" class="bank-selector">
+      <legend>練習範圍（可複選）</legend>
+      <label class="bank-choice"><input type="checkbox" value="A1" checked> 題庫 A1</label>
+      <label class="bank-choice"><input type="checkbox" value="A2" checked> 題庫 A2</label>
+      <label class="bank-choice"><input type="checkbox" value="B1" checked> 題庫 B1</label>
+      <label class="bank-choice"><input type="checkbox" value="B2" checked> 題庫 B2</label>
+    </fieldset>
+
+    <section class="toolbar" aria-label="練習工具">
+      <label class="search">
+        <span>⌕</span>
+        <input id="searchInput" type="search" placeholder="搜尋題目或選項..." autocomplete="off">
+      </label>
+      <button id="randomButton" class="secondary-button" type="button">隨機出題</button>
+      <button id="wrongButton" class="secondary-button wrong-button" type="button" aria-pressed="false">錯題重練 0</button>
+      <button id="markButton" class="mark-button" type="button" aria-pressed="false">☆ 不熟</button>
+    </section>
+
+    <section class="practice-settings" aria-label="練習與考試設定">
+      <div class="mode-selector" aria-label="練習模式">
+        <button id="practiceModeButton" class="mode-button active" type="button" aria-pressed="true">分題庫練習</button>
+        <button id="examModeButton" class="mode-button" type="button" aria-pressed="false">正式考試</button>
+      </div>
+      <label id="countLabel" for="questionCount">本次題數</label>
+      <input id="questionCount" type="number" min="1" value="10" inputmode="numeric">
+      <fieldset id="examCountChooser" class="exam-count-chooser" hidden>
+        <legend>選擇考試題數</legend>
+        <button class="exam-count-button active" type="button" data-count="10" aria-pressed="true">10 題</button>
+        <button class="exam-count-button" type="button" data-count="25" aria-pressed="false">25 題</button>
+        <button class="exam-count-button" type="button" data-count="50" aria-pressed="false">50 題</button>
+      </fieldset>
+      <select id="examCount" aria-label="正式考試題數" hidden>
+        <option value="10" selected>10 題</option>
+        <option value="25">25 題</option>
+        <option value="50">50 題</option>
+      </select>
+      <span id="countUnit">題</span>
+      <button id="startPracticeButton" class="start-button" type="button">開始練習</button>
+      <span id="practiceStatus" class="practice-status" aria-live="polite"></span>
+    </section>
+
+    <section class="progress-wrap">
+      <div class="progress-copy">
+        <strong id="counter">第 1 題 / 400 題</strong>
+        <span id="score">已答 0</span>
+      </div>
+      <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
+    </section>
+
+    <article id="questionCard" class="question-card">
+      <div class="question-meta">
+        <span id="questionType" class="pill">單選題</span>
+        <span id="questionNumber" class="question-number">QUESTION 001</span>
+      </div>
+      <h2 id="questionText"></h2>
+      <div id="options" class="options"></div>
+      <div id="grading" class="grading" hidden>
+        <span>答案批改</span>
+        <button id="checkAnswerButton" class="grade-button" type="button">檢查答案</button>
+        <span id="gradeStatus" class="grade-status" aria-live="polite"></span>
+        <p id="correctAnswer" class="correct-answer" aria-live="polite" hidden></p>
+      </div>
+      <p id="translation" class="translation"></p>
+    </article>
+
+    <nav class="navigation" aria-label="題目導覽">
+      <button id="prevButton" class="nav-button" type="button">← 上一題</button>
+      <button id="nextButton" class="nav-button primary" type="button">下一題 →</button>
+    </nav>
+    <div class="jump-control" aria-label="直接跳題">
+      <label for="jumpQuestion">跳至清單第</label>
+      <input id="jumpQuestion" type="number" min="1" value="1" inputmode="numeric" aria-label="要前往的題目順序">
+      <span>題</span>
+      <button id="jumpButton" class="nav-button" type="button">前往</button>
+      <span class="jump-hint">依目前題目清單順序</span>
+    </div>
+    <section id="questionNav" class="question-nav" aria-label="題號導覽">
+      <div class="question-nav-header">
+        <strong>題號導覽</strong>
+        <span id="questionNavLegend"><i class="answered-key"></i> 已作答（綠色）</span>
+      </div>
+      <div id="questionNavGrid" class="question-nav-grid"></div>
+    </section>
+    </section>
+  </main>
+
+  <script src="app.js?v=27"></script>
+</body>
+</html>
