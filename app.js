@@ -203,8 +203,10 @@ function render() {
   els.progress.style.width = `${((state.index + 1) / state.visible.length) * 100}%`;
   els.type.textContent = question.type;
   els.number.textContent = `${question.bankId} · QUESTION ${String(question.number).padStart(3, "0")}`;
-  els.text.textContent = question.title;
-  els.translation.textContent = question.translation ? `參考翻譯：${question.translation}` : "";
+  els.text.textContent = question.translation || question.title;
+  els.translation.textContent = question.translation && question.translation !== question.title
+    ? `參考原文：${question.title}`
+    : "";
 
   const selected = state.answers.get(question.id) || [];
   const grade = state.grades.get(question.id);
