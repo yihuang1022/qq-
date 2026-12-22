@@ -13,6 +13,8 @@ const state = {
   examSubmitted: false,
   examSecondsLeft: 2700,
   examTimerId: null,
+  wrongReviewIds: new Set(),
+  wrongReviewReset: new Set(),
 };
 
 const els = {
@@ -210,7 +212,9 @@ function render() {
 
   const selected = state.answers.get(question.id) || [];
   const grade = state.grades.get(question.id);
-  const showGrade = !(state.mode === "exam" && !state.examSubmitted) && grade;
+  const showGrade = !(state.mode === "exam" && !state.examSubmitted)
+    && grade
+    && !state.wrongReviewReset.has(question.id);
   els.options.innerHTML = "";
   for (const option of question.options) {
     const button = document.createElement("button");
@@ -282,6 +286,7 @@ function createOptionCopy(option) {
 
 function chooseAnswer(question, letter) {
   if (state.mode === "exam" && state.examSubmitted) return;
+  state.wrongReviewReset.delete(question.id);
   const multiple = question.type === "複選題";
   let selected = state.answers.get(question.id) || [];
   if (multiple) {
@@ -320,8 +325,12 @@ function gradeAnswer(question, selected) {
   const grade = isCorrectAnswer(selected, question.correctAnswers) ? "correct" : "wrong";
   state.grades.set(question.id, grade);
   saveProgress();
-  if (state.wrongOnly && grade !== "wrong") updateVisible();
-  else render();
+  if (state.wrongOnly && grade === "correct") {
+    state.wrongReviewIds.delete(question.id);
+    updateVisible();
+  } else {
+    render();
+  }
 }
 
 function updateVisible() {
@@ -332,7 +341,10 @@ function updateVisible() {
       question.title.toLowerCase().includes(keyword) ||
       question.translation.toLowerCase().includes(keyword) ||
       question.options.some(option => option.text.toLowerCase().includes(keyword));
-    const matchesWrong = !state.wrongOnly || state.grades.get(question.id) === "wrong";
+    const matchesWrong = !state.wrongOnly
+      || (state.wrongReviewIds.size
+        ? state.wrongReviewIds.has(question.id)
+        : state.grades.get(question.id) === "wrong");
     return matchesBank && matchesSearch && matchesWrong;
   });
   state.visible = [...state.candidates];
@@ -584,6 +596,23 @@ els.bankSelector.addEventListener("change", () => {
 });
 els.wrong.addEventListener("click", () => {
   state.wrongOnly = !state.wrongOnly;
+  if (state.wrongOnly) {
+    state.wrongReviewIds = new Set(
+      state.questions
+        .filter(question => state.selectedBanks.has(question.bankId)
+          && state.grades.get(question.id) === "wrong")
+        .map(question => question.id)
+    );
+    state.wrongReviewReset = new Set(state.wrongReviewIds);
+    state.wrongReviewIds.forEach(questionId => {
+      state.answers.delete(questionId);
+    });
+  } else {
+    state.wrongReviewIds.clear();
+    state.wrongReviewReset.clear();
+  }
+  els.search.value = "";
+  saveProgress();
   updateVisible();
 });
 els.startPractice.addEventListener("click", startPractice);
