@@ -108,7 +108,9 @@ function renderQuestionNav() {
     button.className = "question-nav-button";
     button.textContent = String(index + 1);
     button.setAttribute("aria-label", `前往第 ${index + 1} 題`);
-    const selected = state.answers.get(question.id) || [];
+    const selected = state.wrongOnly && state.wrongReviewReset.has(question.id)
+      ? []
+      : state.answers.get(question.id) || [];
     const grade = state.grades.get(question.id);
     const isAnswered = selected.length > 0;
     if (state.mode === "exam" && !state.examSubmitted) {
@@ -210,7 +212,9 @@ function render() {
     ? `參考原文：${question.title}`
     : "";
 
-  const selected = state.answers.get(question.id) || [];
+  const selected = state.wrongOnly && state.wrongReviewReset.has(question.id)
+    ? []
+    : state.answers.get(question.id) || [];
   const grade = state.grades.get(question.id);
   const showGrade = !(state.mode === "exam" && !state.examSubmitted)
     && grade
@@ -286,9 +290,10 @@ function createOptionCopy(option) {
 
 function chooseAnswer(question, letter) {
   if (state.mode === "exam" && state.examSubmitted) return;
+  const restartingWrongAnswer = state.wrongOnly && state.wrongReviewReset.has(question.id);
   state.wrongReviewReset.delete(question.id);
   const multiple = question.type === "複選題";
-  let selected = state.answers.get(question.id) || [];
+  let selected = restartingWrongAnswer ? [] : state.answers.get(question.id) || [];
   if (multiple) {
     selected = selected.includes(letter)
       ? selected.filter(v => v !== letter)
@@ -339,10 +344,7 @@ function updateVisible() {
       question.title.toLowerCase().includes(keyword) ||
       question.translation.toLowerCase().includes(keyword) ||
       question.options.some(option => option.text.toLowerCase().includes(keyword));
-    const matchesWrong = !state.wrongOnly
-      || (state.wrongReviewIds.size
-        ? state.wrongReviewIds.has(question.id)
-        : state.grades.get(question.id) === "wrong");
+    const matchesWrong = !state.wrongOnly || state.wrongReviewIds.has(question.id);
     return matchesBank && matchesSearch && matchesWrong;
   });
   state.visible = [...state.candidates];
@@ -602,15 +604,11 @@ els.wrong.addEventListener("click", () => {
         .map(question => question.id)
     );
     state.wrongReviewReset = new Set(state.wrongReviewIds);
-    state.wrongReviewIds.forEach(questionId => {
-      state.answers.delete(questionId);
-    });
   } else {
     state.wrongReviewIds.clear();
     state.wrongReviewReset.clear();
   }
   els.search.value = "";
-  saveProgress();
   updateVisible();
 });
 els.startPractice.addEventListener("click", startPractice);
@@ -691,7 +689,6 @@ fetch("question-banks.json").then(async response => {
     }
     const selected = state.answers.get(question.id);
     if (selected?.length) state.grades.set(question.id, isCorrectAnswer(selected, question.correctAnswers) ? "correct" : "wrong");
-    else state.grades.delete(question.id);
   }
   saveProgress();
   updateVisible();
