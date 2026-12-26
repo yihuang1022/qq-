@@ -327,10 +327,8 @@ function gradeAnswer(question, selected) {
   saveProgress();
   if (state.wrongOnly && grade === "correct") {
     state.wrongReviewIds.delete(question.id);
-    updateVisible();
-  } else {
-    render();
   }
+  render();
 }
 
 function updateVisible() {
