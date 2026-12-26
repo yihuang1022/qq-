@@ -5,12 +5,13 @@ const state = {
   index: 0,
   answers: loadMap("aws-practice-answers"),
   grades: loadMap("aws-practice-grades"),
-  wrongIds: loadSet("aws-practice-wrong"),
+  practiceWrongIds: loadSet("aws-practice-wrong"),
+  examWrongIds: loadSet("aws-exam-wrong"),
   examAnswers: new Map(),
   examGrades: new Map(),
   marked: loadSet("aws-practice-marked"),
   selectedBanks: new Set(["A1", "A2", "B1", "B2"]),
-  wrongOnly: false,
+  wrongReviewSource: null,
   sessionStarted: false,
   mode: "practice",
   examSubmitted: false,
@@ -46,7 +47,8 @@ const els = {
   jumpButton: document.querySelector("#jumpButton"),
   questionNavGrid: document.querySelector("#questionNavGrid"),
   random: document.querySelector("#randomButton"),
-  wrong: document.querySelector("#wrongButton"),
+  practiceWrong: document.querySelector("#practiceWrongButton"),
+  examWrong: document.querySelector("#examWrongButton"),
   search: document.querySelector("#searchInput"),
   questionCount: document.querySelector("#questionCount"),
   startPractice: document.querySelector("#startPracticeButton"),
@@ -92,7 +94,8 @@ function loadSet(key) {
 function saveProgress() {
   localStorage.setItem("aws-practice-answers", JSON.stringify([...state.answers]));
   localStorage.setItem("aws-practice-grades", JSON.stringify([...state.grades]));
-  localStorage.setItem("aws-practice-wrong", JSON.stringify([...state.wrongIds]));
+  localStorage.setItem("aws-practice-wrong", JSON.stringify([...state.practiceWrongIds]));
+  localStorage.setItem("aws-exam-wrong", JSON.stringify([...state.examWrongIds]));
   localStorage.setItem("aws-practice-marked", JSON.stringify([...state.marked]));
 }
 
@@ -112,9 +115,13 @@ function currentGrades() {
   return state.mode === "exam" ? state.examGrades : state.grades;
 }
 
+function wrongIdsForSource(source) {
+  return source === "exam" ? state.examWrongIds : state.practiceWrongIds;
+}
+
 function selectedAnswers(question) {
   if (state.mode === "exam") return state.examAnswers.get(question.id) || [];
-  if (state.wrongOnly && state.wrongReviewReset.has(question.id)) return [];
+  if (state.wrongReviewSource && state.wrongReviewReset.has(question.id)) return [];
   return state.answers.get(question.id) || [];
 }
 
@@ -166,8 +173,11 @@ function render() {
       ? "綠色答對．紅色答錯．未作答無顏色"
       : "未作答無顏色．綠色已作答"
     : "未作答無顏色．綠色已作答";
-  const wrongCount = state.questions.filter(question =>
-    state.selectedBanks.has(question.bankId) && state.wrongIds.has(question.id)
+  const selectedQuestions = state.questions.filter(question => state.selectedBanks.has(question.bankId));
+  const practiceWrongCount = selectedQuestions.filter(question => state.practiceWrongIds.has(question.id)).length;
+  const examWrongCount = selectedQuestions.filter(question => state.examWrongIds.has(question.id)).length;
+  const wrongCount = selectedQuestions.filter(question =>
+    state.practiceWrongIds.has(question.id) || state.examWrongIds.has(question.id)
   ).length;
   const answers = currentAnswers();
   const grades = currentGrades();
@@ -176,9 +186,12 @@ function render() {
   els.submitExam.hidden = state.mode !== "exam" || !state.sessionStarted;
   els.submitExam.disabled = state.examSubmitted;
   els.submitExam.textContent = state.examSubmitted ? "已批改完成" : "交卷批改";
-  els.wrong.textContent = `錯題重練 ${wrongCount}`;
-  els.wrong.classList.toggle("active", state.wrongOnly);
-  els.wrong.setAttribute("aria-pressed", String(state.wrongOnly));
+  els.practiceWrong.textContent = `練習錯題 ${practiceWrongCount}`;
+  els.examWrong.textContent = `模考錯題 ${examWrongCount}`;
+  els.practiceWrong.classList.toggle("active", state.wrongReviewSource === "practice");
+  els.examWrong.classList.toggle("active", state.wrongReviewSource === "exam");
+  els.practiceWrong.setAttribute("aria-pressed", String(state.wrongReviewSource === "practice"));
+  els.examWrong.setAttribute("aria-pressed", String(state.wrongReviewSource === "exam"));
   els.questionCount.max = String(state.candidates.length);
   els.startPractice.disabled = state.candidates.length === 0;
   if (state.selectedBanks.size === 0) {
@@ -193,11 +206,11 @@ function render() {
     els.practiceStatus.textContent = `目前可練 ${state.candidates.length} 題，將隨機抽題`;
   }
   if (!question) {
-    els.type.textContent = state.wrongOnly ? "錯題練習" : "題目";
+    els.type.textContent = state.wrongReviewSource ? "錯題練習" : "題目";
     els.number.textContent = "";
     els.text.textContent = state.selectedBanks.size === 0
       ? "請先選擇題庫範圍"
-      : state.wrongOnly ? "目前沒有錯題，繼續保持！" : "找不到符合的題目";
+      : state.wrongReviewSource ? "目前沒有符合的錯題" : "找不到符合的題目";
     els.options.innerHTML = "";
     els.translation.textContent = "";
     els.counter.textContent = "0 題";
@@ -312,7 +325,7 @@ function createOptionCopy(option) {
 function chooseAnswer(question, letter) {
   if (state.mode === "exam" && state.examSubmitted) return;
   const restartingWrongAnswer = state.mode === "practice"
-    && state.wrongOnly
+    && state.wrongReviewSource
     && state.wrongReviewReset.has(question.id);
   state.wrongReviewReset.delete(question.id);
   const multiple = question.type === "複選題";
@@ -354,12 +367,13 @@ function checkCurrentAnswer() {
 function gradeAnswer(question, selected) {
   const grade = isCorrectAnswer(selected, question.correctAnswers) ? "correct" : "wrong";
   currentGrades().set(question.id, grade);
-  if (grade === "wrong") state.wrongIds.add(question.id);
-  else state.wrongIds.delete(question.id);
-  if (state.wrongOnly && grade === "correct") {
+  const wrongIds = wrongIdsForSource(state.wrongReviewSource || "practice");
+  if (grade === "wrong") wrongIds.add(question.id);
+  else wrongIds.delete(question.id);
+  if (state.wrongReviewSource && grade === "correct") {
     state.wrongReviewIds.delete(question.id);
   }
-  if (state.mode !== "exam") saveProgress();
+  saveProgress();
   render();
 }
 
@@ -371,7 +385,7 @@ function updateVisible() {
       question.title.toLowerCase().includes(keyword) ||
       question.translation.toLowerCase().includes(keyword) ||
       question.options.some(option => option.text.toLowerCase().includes(keyword));
-    const matchesWrong = !state.wrongOnly || state.wrongReviewIds.has(question.id);
+    const matchesWrong = !state.wrongReviewSource || state.wrongReviewIds.has(question.id);
     return matchesBank && matchesSearch && matchesWrong;
   });
   state.visible = [...state.candidates];
@@ -384,7 +398,28 @@ function updateVisible() {
       : "請至少選擇一個題庫範圍";
     els.examSetupStart.disabled = available === 0;
   }
+
   render();
+}
+
+function toggleWrongReview(source) {
+  if (state.wrongReviewSource === source) {
+    state.wrongReviewSource = null;
+    state.wrongReviewIds.clear();
+    state.wrongReviewReset.clear();
+  } else {
+    state.wrongReviewSource = source;
+    const sourceWrongIds = wrongIdsForSource(source);
+    state.wrongReviewIds = new Set(
+      state.questions
+        .filter(question => state.selectedBanks.has(question.bankId)
+          && sourceWrongIds.has(question.id))
+        .map(question => question.id)
+    );
+    state.wrongReviewReset = new Set(state.wrongReviewIds);
+  }
+  els.search.value = "";
+  updateVisible();
 }
 
 function startPractice() {
@@ -474,8 +509,8 @@ function submitExam() {
     const selected = state.examAnswers.get(question.id) || [];
     const grade = isCorrectAnswer(selected, question.correctAnswers) ? "correct" : "wrong";
     state.examGrades.set(question.id, grade);
-    if (grade === "wrong") state.wrongIds.add(question.id);
-    else state.wrongIds.delete(question.id);
+    if (grade === "wrong") state.examWrongIds.add(question.id);
+    else state.examWrongIds.delete(question.id);
     if (grade === "correct") correctCount++;
   });
   state.examSubmitted = true;
@@ -559,6 +594,11 @@ function setMode(mode) {
   state.visible = [];
   els.examResult.hidden = true;
   const exam = mode === "exam";
+  if (exam) {
+    state.wrongReviewSource = null;
+    state.wrongReviewIds.clear();
+    state.wrongReviewReset.clear();
+  }
   els.practiceMode.classList.toggle("active", !exam);
   els.examMode.classList.toggle("active", exam);
   els.practiceMode.setAttribute("aria-pressed", String(!exam));
@@ -627,23 +667,8 @@ els.bankSelector.addEventListener("change", () => {
   );
   updateVisible();
 });
-els.wrong.addEventListener("click", () => {
-  state.wrongOnly = !state.wrongOnly;
-  if (state.wrongOnly) {
-    state.wrongReviewIds = new Set(
-      state.questions
-        .filter(question => state.selectedBanks.has(question.bankId)
-          && state.wrongIds.has(question.id))
-        .map(question => question.id)
-    );
-    state.wrongReviewReset = new Set(state.wrongReviewIds);
-  } else {
-    state.wrongReviewIds.clear();
-    state.wrongReviewReset.clear();
-  }
-  els.search.value = "";
-  updateVisible();
-});
+els.practiceWrong.addEventListener("click", () => toggleWrongReview("practice"));
+els.examWrong.addEventListener("click", () => toggleWrongReview("exam"));
 els.startPractice.addEventListener("click", startPractice);
 els.questionCount.addEventListener("keydown", event => {
   if (event.key === "Enter") startPractice();
@@ -725,7 +750,7 @@ fetch("question-banks.json").then(async response => {
   }
   if (localStorage.getItem("aws-practice-wrong") === null) {
     state.grades.forEach((grade, questionId) => {
-      if (grade === "wrong") state.wrongIds.add(questionId);
+      if (grade === "wrong") state.practiceWrongIds.add(questionId);
     });
   }
   saveProgress();
