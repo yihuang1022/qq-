@@ -5,6 +5,8 @@ const state = {
   index: 0,
   answers: loadMap("aws-practice-answers"),
   grades: loadMap("aws-practice-grades"),
+  examAnswers: new Map(),
+  examGrades: new Map(),
   marked: loadSet("aws-practice-marked"),
   selectedBanks: new Set(["A1", "A2", "B1", "B2"]),
   wrongOnly: false,
@@ -100,6 +102,20 @@ function currentQuestion() {
   return state.visible[state.index];
 }
 
+function currentAnswers() {
+  return state.mode === "exam" ? state.examAnswers : state.answers;
+}
+
+function currentGrades() {
+  return state.mode === "exam" ? state.examGrades : state.grades;
+}
+
+function selectedAnswers(question) {
+  if (state.mode === "exam") return state.examAnswers.get(question.id) || [];
+  if (state.wrongOnly && state.wrongReviewReset.has(question.id)) return [];
+  return state.answers.get(question.id) || [];
+}
+
 function renderQuestionNav() {
   els.questionNavGrid.innerHTML = "";
   state.visible.forEach((question, index) => {
@@ -108,10 +124,8 @@ function renderQuestionNav() {
     button.className = "question-nav-button";
     button.textContent = String(index + 1);
     button.setAttribute("aria-label", `前往第 ${index + 1} 題`);
-    const selected = state.wrongOnly && state.wrongReviewReset.has(question.id)
-      ? []
-      : state.answers.get(question.id) || [];
-    const grade = state.grades.get(question.id);
+    const selected = selectedAnswers(question);
+    const grade = currentGrades().get(question.id);
     const isAnswered = selected.length > 0;
     if (state.mode === "exam" && !state.examSubmitted) {
       button.classList.add(isAnswered ? "answered" : "unanswered");
@@ -153,7 +167,10 @@ function render() {
   const wrongCount = state.questions.filter(question =>
     state.selectedBanks.has(question.bankId) && state.grades.get(question.id) === "wrong"
   ).length;
-  const answeredCount = state.questions.filter(question => state.answers.has(question.id)).length;
+  const answers = currentAnswers();
+  const grades = currentGrades();
+  const answeredCount = state.questions.filter(question => answers.has(question.id)).length;
+  const examAnsweredCount = state.visible.filter(question => answers.has(question.id)).length;
   els.submitExam.hidden = state.mode !== "exam" || !state.sessionStarted;
   els.submitExam.disabled = state.examSubmitted;
   els.submitExam.textContent = state.examSubmitted ? "已批改完成" : "交卷批改";
@@ -182,7 +199,9 @@ function render() {
     els.options.innerHTML = "";
     els.translation.textContent = "";
     els.counter.textContent = "0 題";
-    els.score.textContent = `已答 ${answeredCount}`;
+    els.score.textContent = state.mode === "exam"
+      ? `已答 ${examAnsweredCount} / ${state.visible.length}`
+      : `已答 ${answeredCount}`;
     els.progress.style.width = "0";
     els.grading.hidden = true;
     els.correctAnswer.hidden = true;
@@ -203,7 +222,9 @@ function render() {
   els.jumpButton.disabled = false;
   els.mark.disabled = false;
   els.counter.textContent = `第 ${state.index + 1} 題 / ${state.visible.length} 題`;
-  els.score.textContent = `已答 ${answeredCount} · 錯題 ${wrongCount}`;
+  els.score.textContent = state.mode === "exam"
+    ? `已答 ${examAnsweredCount} / ${state.visible.length}`
+    : `已答 ${answeredCount} · 錯題 ${wrongCount}`;
   els.progress.style.width = `${((state.index + 1) / state.visible.length) * 100}%`;
   els.type.textContent = question.type;
   els.number.textContent = `${question.bankId} · QUESTION ${String(question.number).padStart(3, "0")}`;
@@ -212,13 +233,11 @@ function render() {
     ? `參考原文：${question.title}`
     : "";
 
-  const selected = state.wrongOnly && state.wrongReviewReset.has(question.id)
-    ? []
-    : state.answers.get(question.id) || [];
-  const grade = state.grades.get(question.id);
-  const showGrade = !(state.mode === "exam" && !state.examSubmitted)
-    && grade
-    && !state.wrongReviewReset.has(question.id);
+  const selected = selectedAnswers(question);
+  const grade = grades.get(question.id);
+  const showGrade = state.mode === "exam"
+    ? state.examSubmitted && Boolean(grade)
+    : Boolean(grade) && !state.wrongReviewReset.has(question.id);
   els.options.innerHTML = "";
   for (const option of question.options) {
     const button = document.createElement("button");
@@ -290,10 +309,14 @@ function createOptionCopy(option) {
 
 function chooseAnswer(question, letter) {
   if (state.mode === "exam" && state.examSubmitted) return;
-  const restartingWrongAnswer = state.wrongOnly && state.wrongReviewReset.has(question.id);
+  const restartingWrongAnswer = state.mode === "practice"
+    && state.wrongOnly
+    && state.wrongReviewReset.has(question.id);
   state.wrongReviewReset.delete(question.id);
   const multiple = question.type === "複選題";
-  let selected = restartingWrongAnswer ? [] : state.answers.get(question.id) || [];
+  const answers = currentAnswers();
+  const grades = currentGrades();
+  let selected = restartingWrongAnswer ? [] : answers.get(question.id) || [];
   if (multiple) {
     selected = selected.includes(letter)
       ? selected.filter(v => v !== letter)
@@ -301,14 +324,13 @@ function chooseAnswer(question, letter) {
   } else {
     selected = [letter];
   }
-  state.answers.set(question.id, selected);
-  state.grades.delete(question.id);
+  answers.set(question.id, selected);
+  grades.delete(question.id);
   if (state.mode === "exam") {
     els.examSetupView.hidden = true;
     document.body.classList.remove("exam-prestart");
     document.body.classList.add("exam-running");
     els.examHeader.hidden = false;
-    saveProgress();
     render();
     return;
   }
@@ -322,14 +344,15 @@ function chooseAnswer(question, letter) {
 
 function checkCurrentAnswer() {
   const question = currentQuestion();
-  if (!question || !(state.answers.get(question.id) || []).length) return;
-  gradeAnswer(question, state.answers.get(question.id));
+  const answers = currentAnswers();
+  if (!question || !(answers.get(question.id) || []).length) return;
+  gradeAnswer(question, answers.get(question.id));
 }
 
 function gradeAnswer(question, selected) {
   const grade = isCorrectAnswer(selected, question.correctAnswers) ? "correct" : "wrong";
-  state.grades.set(question.id, grade);
-  saveProgress();
+  currentGrades().set(question.id, grade);
+  if (state.mode !== "exam") saveProgress();
   if (state.wrongOnly && grade === "correct") {
     state.wrongReviewIds.delete(question.id);
   }
@@ -387,6 +410,10 @@ function startPractice() {
   state.index = 0;
   state.sessionStarted = true;
   state.examSubmitted = false;
+  if (state.mode === "exam") {
+    state.examAnswers = new Map();
+    state.examGrades = new Map();
+  }
   els.examResult.hidden = true;
   if (state.mode === "exam") {
     els.examSetupView.hidden = true;
@@ -440,13 +467,12 @@ function submitExam() {
   if (state.mode !== "exam" || !state.sessionStarted) return;
   let correctCount = 0;
   state.visible.forEach(question => {
-    const selected = state.answers.get(question.id) || [];
+    const selected = state.examAnswers.get(question.id) || [];
     const grade = isCorrectAnswer(selected, question.correctAnswers) ? "correct" : "wrong";
-    state.grades.set(question.id, grade);
+    state.examGrades.set(question.id, grade);
     if (grade === "correct") correctCount++;
   });
   state.examSubmitted = true;
-  saveProgress();
   stopExamTimer();
   const total = state.visible.length;
   const wrongCount = total - correctCount;
