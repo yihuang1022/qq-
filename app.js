@@ -5,6 +5,7 @@ const state = {
   index: 0,
   answers: loadMap("aws-practice-answers"),
   grades: loadMap("aws-practice-grades"),
+  wrongIds: loadSet("aws-practice-wrong"),
   examAnswers: new Map(),
   examGrades: new Map(),
   marked: loadSet("aws-practice-marked"),
@@ -91,6 +92,7 @@ function loadSet(key) {
 function saveProgress() {
   localStorage.setItem("aws-practice-answers", JSON.stringify([...state.answers]));
   localStorage.setItem("aws-practice-grades", JSON.stringify([...state.grades]));
+  localStorage.setItem("aws-practice-wrong", JSON.stringify([...state.wrongIds]));
   localStorage.setItem("aws-practice-marked", JSON.stringify([...state.marked]));
 }
 
@@ -165,7 +167,7 @@ function render() {
       : "未作答無顏色．綠色已作答"
     : "未作答無顏色．綠色已作答";
   const wrongCount = state.questions.filter(question =>
-    state.selectedBanks.has(question.bankId) && state.grades.get(question.id) === "wrong"
+    state.selectedBanks.has(question.bankId) && state.wrongIds.has(question.id)
   ).length;
   const answers = currentAnswers();
   const grades = currentGrades();
@@ -352,10 +354,12 @@ function checkCurrentAnswer() {
 function gradeAnswer(question, selected) {
   const grade = isCorrectAnswer(selected, question.correctAnswers) ? "correct" : "wrong";
   currentGrades().set(question.id, grade);
-  if (state.mode !== "exam") saveProgress();
+  if (grade === "wrong") state.wrongIds.add(question.id);
+  else state.wrongIds.delete(question.id);
   if (state.wrongOnly && grade === "correct") {
     state.wrongReviewIds.delete(question.id);
   }
+  if (state.mode !== "exam") saveProgress();
   render();
 }
 
@@ -470,9 +474,12 @@ function submitExam() {
     const selected = state.examAnswers.get(question.id) || [];
     const grade = isCorrectAnswer(selected, question.correctAnswers) ? "correct" : "wrong";
     state.examGrades.set(question.id, grade);
+    if (grade === "wrong") state.wrongIds.add(question.id);
+    else state.wrongIds.delete(question.id);
     if (grade === "correct") correctCount++;
   });
   state.examSubmitted = true;
+  saveProgress();
   stopExamTimer();
   const total = state.visible.length;
   const wrongCount = total - correctCount;
@@ -626,7 +633,7 @@ els.wrong.addEventListener("click", () => {
     state.wrongReviewIds = new Set(
       state.questions
         .filter(question => state.selectedBanks.has(question.bankId)
-          && state.grades.get(question.id) === "wrong")
+          && state.wrongIds.has(question.id))
         .map(question => question.id)
     );
     state.wrongReviewReset = new Set(state.wrongReviewIds);
@@ -715,6 +722,11 @@ fetch("question-banks.json").then(async response => {
     }
     const selected = state.answers.get(question.id);
     if (selected?.length) state.grades.set(question.id, isCorrectAnswer(selected, question.correctAnswers) ? "correct" : "wrong");
+  }
+  if (localStorage.getItem("aws-practice-wrong") === null) {
+    state.grades.forEach((grade, questionId) => {
+      if (grade === "wrong") state.wrongIds.add(questionId);
+    });
   }
   saveProgress();
   updateVisible();
